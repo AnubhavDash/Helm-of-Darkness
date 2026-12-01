@@ -11,6 +11,7 @@ export interface Disclosure {
   component: string;
   date: string;
   url: string;
+  writeup?: string;
   cvss?: string;
   cvssVector?: string;
   fixedIn?: string;
@@ -267,6 +268,7 @@ export const disclosures: Disclosure[] = [
     component: "vf_find_rect.c · downscale()",
     date: "2025-12-14",
     url: "https://github.com/FFmpeg/FFmpeg/commit/f99df7dbb3043f0b0b1d5de6ce33971645331313",
+    writeup: "https://gist.github.com/AnubhavDash/a4074c991d59f38f1e1d13a5c1300d6c",
     cvss: "8.2",
     cvssVector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:H",
     programStatus: "Accepted · fix confirmed",
@@ -282,6 +284,7 @@ export const disclosures: Disclosure[] = [
     component: "vf_find_rect.c · compare()",
     date: "2025-12-13",
     url: "https://github.com/FFmpeg/FFmpeg/commit/12321e5eba32bd07f4c313c7e1eeb84ac2af7953",
+    writeup: "https://gist.github.com/AnubhavDash/e7316260e1265d5605f3f3af358dbbcd",
     cvss: "8.2",
     cvssVector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:H",
     programStatus: "Accepted · fix confirmed",
@@ -297,6 +300,7 @@ export const disclosures: Disclosure[] = [
     component: "scale_eval.c · ff_scale_adjust_dimensions()",
     date: "2025-12-13",
     url: "https://github.com/FFmpeg/FFmpeg/commit/5bbc8f828e85a4a2ded42f7d46b2ce8e2657433d",
+    writeup: "https://gist.github.com/AnubhavDash/4ff49ace90894730926818a5839791e7",
     cvss: "3.7",
     cvssVector: "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N",
     programStatus: "Accepted · fix confirmed",

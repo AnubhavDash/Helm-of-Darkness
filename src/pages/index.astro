@@ -129,33 +129,32 @@ const groups = projects.map((project) => {
             <span class="ledger-group-count">{group.items.length}</span>
           </header>
           <div class="ledger-rows">
-            {group.items.map((item) => <a
+            {group.items.map((item) => <div
               class="ledger-row"
-              href={item.url}
-              target="_blank"
-              rel="noreferrer"
               data-project={item.project}
               data-category={item.category}
               data-severity={item.severity}
               data-kind={item.kind}
               data-search={`${item.id} ${item.project} ${item.category} ${item.title} ${item.component} ${item.kind} ${item.severity} ${item.cvss ?? ""} ${item.cvssVector ?? ""} ${item.fixedIn ?? ""} ${item.programStatus ?? ""} ${item.sourceProgram ?? ""} ${item.date}`.toLowerCase()}
-              title={`${item.title} — ${item.id}`}
             >
               <span class="ledger-severity">
                 <span class="severity-label">{item.severity === "None" ? "FIX" : item.severity.toUpperCase()}</span>
                 <strong title={item.cvss ? `CVSS ${item.cvss} · ${item.cvssVector}` : item.fixedIn ? `Fixed in ${item.fixedIn}` : undefined}>{item.cvss ?? item.fixedIn ?? "—"}</strong>
               </span>
               <span class="ledger-main">
-                <span class="ledger-title">{item.title}</span>
+                <a class="ledger-title-link" href={item.url} target="_blank" rel="noreferrer" title={`${item.title} — ${item.id}`}>
+                  <span class="ledger-title">{item.title}</span>
+                  <span class="sr-only"> (opens in a new tab)</span>
+                </a>
                 <span class="ledger-meta"><span class="ledger-id">{item.id}</span><span aria-hidden="true"> · </span>{item.category}<span aria-hidden="true"> · </span>{item.component}{item.fixedIn && item.severity !== "None" && <><span aria-hidden="true"> · </span>fixed {item.fixedIn}</>}{item.programStatus && <><span aria-hidden="true"> · </span>{item.programStatus}</>}</span>
               </span>
               <span class="ledger-side">
                 <span class="ledger-date">{dateVerbs[item.kind]} {formatDate(item.date)}</span>
                 <span class={`ledger-kind ${kindClasses[item.kind]}`}>{kindLabels[item.kind]}</span>
+                {item.writeup && <a class="ledger-writeup" href={item.writeup} target="_blank" rel="noreferrer">Write-up <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>}
               </span>
               <span class="ledger-arrow" aria-hidden="true">↗</span>
-              <span class="sr-only"> (opens in a new tab)</span>
-            </a>)}
+            </div>)}
           </div>
         </section>)}
       </div>
