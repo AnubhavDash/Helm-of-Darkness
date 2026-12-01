@@ -1,10 +1,82 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { acceptedFixCount, acceptedReportCount, disclosures, publishedAdvisoryCount } from "../data/disclosures";
+import { disclosures, severityRank, type DisclosureKind } from "../data/disclosures";
 
 const base = import.meta.env.BASE_URL;
-const categories = [...new Set(disclosures.map((item) => item.category))].sort();
 const totalWork = disclosures.length;
+
+const kindLabels: Record<DisclosureKind, string> = {
+  GHSA: "Advisory",
+  "Accepted report": "Report",
+  "Accepted fix": "Upstream",
+};
+
+const kindClasses: Record<DisclosureKind, string> = {
+  GHSA: "advisory",
+  "Accepted report": "report",
+  "Accepted fix": "upstream",
+};
+
+const dateVerbs: Record<DisclosureKind, string> = {
+  GHSA: "Published",
+  "Accepted report": "Reported",
+  "Accepted fix": "Fixed",
+};
+
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+const formatDate = (date: string) => dateFormatter.format(new Date(`${date}T00:00:00Z`));
+const groupId = (project: string) => `group-${project.toLowerCase().replace(/\s+/g, "-")}`;
+
+const countBy = <T extends string>(values: T[]) => {
+  const counts = new Map<T, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return counts;
+};
+
+const projectCounts = countBy(disclosures.map((item) => item.project));
+const categoryCounts = countBy(disclosures.map((item) => item.category));
+const severityCounts = countBy(disclosures.map((item) => item.severity));
+const kindCounts = countBy(disclosures.map((item) => item.kind));
+
+const categories = [...categoryCounts.keys()].sort();
+const severities = (["Critical", "High", "Moderate", "Low"] as const).filter(
+  (severity) => (severityCounts.get(severity) ?? 0) > 0,
+);
+const projects = [...projectCounts.keys()].sort(
+  (a, b) => (projectCounts.get(b) ?? 0) - (projectCounts.get(a) ?? 0),
+);
+
+const severitySummary = (items: typeof disclosures) => {
+  const counts = countBy(items.map((item) => item.severity));
+  const parts: string[] = [];
+
+  for (const severity of ["Critical", "High", "Moderate", "Low"] as const) {
+    const count = counts.get(severity) ?? 0;
+    if (count) parts.push(`${count} ${severity.toLowerCase()}`);
+  }
+
+  const fixes = counts.get("None") ?? 0;
+  if (fixes) parts.push(`${fixes} ${fixes === 1 ? "fix" : "fixes"}`);
+
+  return parts.join(" · ");
+};
+
+const groups = projects.map((project) => {
+  const items = disclosures
+    .filter((item) => item.project === project)
+    .sort(
+      (a, b) =>
+        severityRank[a.severity] - severityRank[b.severity] || b.date.localeCompare(a.date),
+    );
+
+  return { project, items, summary: severitySummary(items) };
+});
 ---
 
 <SiteLayout title="Security findings" description="Published security advisories, accepted vulnerability reports, and upstream fixes by Anubhav Dash across blockchain clients, virtual machines, peer networking, and multimedia code." image={`${base}images/milky-way.webp`} preloadImage={`${base}images/milky-way.webp`}>
@@ -16,21 +88,13 @@ const totalWork = disclosures.length;
         <div class="hero-copy">
           <p class="eyebrow">INDEPENDENT SECURITY RESEARCH / PUBLIC RECORD</p>
           <h1>Find the assumption.<br /><span>Trace the evidence.</span></h1>
-          <p class="hero-description">Security findings across L1 clients, VM hosts, peer networking, and multimedia code. Each entry records the affected component, root cause, impact, and disclosure status.</p>
+          <p class="hero-description">Security findings across L1 clients, VM hosts, peer networking, and multimedia code. Every entry links to the published advisory, bounty record, or upstream fix.</p>
           <a class="hero-audit-cta" href="https://x.com/An0n99X" target="_blank" rel="noreferrer" aria-label="Contact Anubhav Dash on X about security research or a review">
             <span class="hero-audit-copy"><strong>Have a hard system to test?</strong><span>Go nodes · VMs · Consensus · DM me on X</span></span>
             <span class="hero-audit-arrow" aria-hidden="true">↗</span>
           </a>
         </div>
-        <div class="hero-coordinate" aria-hidden="true"><span>RESEARCH LOG</span><span>IN / PUBLIC</span></div>
       </div>
-    </section>
-
-    <section class="proof-strip mx-auto max-w-7xl px-6 lg:px-10" aria-label="Disclosure totals">
-      <div class="proof-stat"><strong>{publishedAdvisoryCount}</strong><span>published GHSAs</span></div>
-      <div class="proof-stat"><strong>{acceptedReportCount}</strong><span>accepted FFmpeg reports</span></div>
-      <div class="proof-stat"><strong>{acceptedFixCount}</strong><span>additional Klever fixes</span></div>
-      <div class="proof-stat"><strong>{totalWork}</strong><span>public records</span></div>
     </section>
 
     <section id="findings" class="findings-section mx-auto max-w-7xl px-6 py-16 lg:px-10 lg:py-24" aria-labelledby="findings-title">
@@ -38,38 +102,69 @@ const totalWork = disclosures.length;
         <div>
           <p class="eyebrow">THE FINDING INDEX</p>
           <h2 id="findings-title">A map of broken assumptions.</h2>
-          <p>Search by component, mechanism, or impact. Open a case for its source record and upstream trail.</p>
+          <p>Search by project, component, or mechanism. Every row opens the published advisory, bounty record, or upstream fix.</p>
         </div>
-        <span class="index-total"><strong>{totalWork}</strong><span>public records</span></span>
       </div>
 
       <div class="filter-panel" role="search" aria-label="Filter security findings">
-        <label class="search-field"><span class="sr-only">Search findings</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="finding-search" type="search" placeholder="Search component, bug class, or impact" autocomplete="off" /></label>
-        <label><span class="sr-only">Project</span><select id="project-filter" aria-label="Filter by project"><option value="">All projects</option><option>Klever Go</option><option>FFmpeg</option></select></label>
-        <label><span class="sr-only">Category</span><select id="category-filter" aria-label="Filter by finding category"><option value="">All attack surfaces</option>{categories.map((category) => <option>{category}</option>)}</select></label>
-        <label><span class="sr-only">Severity</span><select id="severity-filter" aria-label="Filter by severity"><option value="">All levels</option><option>High</option><option>Moderate</option><option>Low</option><option>Accepted</option></select></label>
+        <label class="search-field"><span class="sr-only">Search findings</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="finding-search" type="search" placeholder="Search project or component" autocomplete="off" /></label>
+        <label><span class="sr-only">Project</span><select id="project-filter" aria-label="Filter by project"><option value="">All projects ({totalWork})</option>{[...projectCounts.entries()].map(([project, count]) => <option value={project}>{project} ({count})</option>)}</select></label>
+        <label><span class="sr-only">Category</span><select id="category-filter" aria-label="Filter by finding category"><option value="">All categories ({totalWork})</option>{categories.map((category) => <option value={category}>{category} ({categoryCounts.get(category)})</option>)}</select></label>
+        <label><span class="sr-only">Severity</span><select id="severity-filter" aria-label="Filter by severity"><option value="">All severities</option>{severities.map((severity) => <option value={severity}>{severity} ({severityCounts.get(severity)})</option>)}</select></label>
+        <label><span class="sr-only">Record type</span><select id="kind-filter" aria-label="Filter by record type"><option value="">All records ({totalWork})</option><option value="GHSA">Advisories ({kindCounts.get("GHSA") ?? 0})</option><option value="Accepted report">Reports ({kindCounts.get("Accepted report") ?? 0})</option><option value="Accepted fix">Fixes ({kindCounts.get("Accepted fix") ?? 0})</option></select></label>
       </div>
-      <div class="result-line"><p id="result-count" aria-live="polite">Showing {totalWork} public records</p><a href="#method">How I investigate <span aria-hidden="true">↓</span></a></div>
+      <div class="result-line">
+        <p id="result-count" aria-live="polite">Showing {totalWork} of {totalWork} records</p>
+        <div class="result-actions">
+          <button id="clear-filters" class="clear-filters" type="button" data-clear-filters hidden>Clear filters</button>
+          <a href="#method">How I investigate <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
 
-      <div id="finding-grid" class="finding-grid">
-        {disclosures.map((item) => <article class="finding-card" data-project={item.project} data-category={item.category} data-severity={item.severity} data-search={`${item.id} ${item.project} ${item.category} ${item.title} ${item.summary} ${item.impact} ${item.kind} ${item.cvss ?? ""} ${item.programStatus ?? ""}`.toLowerCase()}>
-          <div class="finding-card-top"><span class="record-kind">{item.kind}</span><span class={`severity-badge ${item.severity.toLowerCase()}`}>{item.severity === "Accepted" ? "ACCEPTED" : item.severity.toUpperCase()}</span></div>
-          <p class="finding-category">{item.project}<span aria-hidden="true"> / </span>{item.category}</p>
-          <h3>{item.title}</h3>
-          <p class="finding-summary">{item.summary}</p>
-          <p class="finding-impact"><span>IMPACT</span>{item.impact}</p>
-          <details class="evidence-details">
-            <summary>Evidence trail <span aria-hidden="true">＋</span></summary>
-            <div class="evidence-body">
-              <p class="evidence-meta">{item.id} <span>·</span> {item.date}{item.cvss && <> <span>·</span> CVSS {item.cvss}</>}{item.programStatus && <> <span>·</span> {item.programStatus}</>}{item.sourceProgram && <> <span>·</span> {item.sourceProgram}</>}</p>
-              <div class="evidence-links">
-                {item.url && <a href={item.url} target="_blank" rel="noreferrer">{item.kind === "GHSA" ? "Open published advisory" : "Open upstream release"}<span aria-hidden="true"> ↗</span></a>}
-              </div>
+      <div id="finding-ledger" class="finding-ledger">
+        {groups.map((group) => <section class="ledger-group" data-project={group.project} aria-labelledby={groupId(group.project)}>
+          <header class="ledger-group-head">
+            <div>
+              <h3 id={groupId(group.project)}>{group.project}</h3>
+              <p class="ledger-group-summary">{group.summary}</p>
             </div>
-          </details>
-        </article>)}
+            <span class="ledger-group-count">{group.items.length}</span>
+          </header>
+          <div class="ledger-rows">
+            {group.items.map((item) => <a
+              class="ledger-row"
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+              data-project={item.project}
+              data-category={item.category}
+              data-severity={item.severity}
+              data-kind={item.kind}
+              data-search={`${item.id} ${item.project} ${item.category} ${item.title} ${item.component} ${item.kind} ${item.severity} ${item.cvss ?? ""} ${item.cvssVector ?? ""} ${item.fixedIn ?? ""} ${item.programStatus ?? ""} ${item.sourceProgram ?? ""} ${item.date}`.toLowerCase()}
+              title={`${item.title} — ${item.id}`}
+            >
+              <span class="ledger-severity">
+                <span class="severity-label">{item.severity === "None" ? "FIX" : item.severity.toUpperCase()}</span>
+                <strong title={item.cvss ? `CVSS ${item.cvss} · ${item.cvssVector}` : item.fixedIn ? `Fixed in ${item.fixedIn}` : undefined}>{item.cvss ?? item.fixedIn ?? "—"}</strong>
+              </span>
+              <span class="ledger-main">
+                <span class="ledger-title">{item.title}</span>
+                <span class="ledger-meta"><span class="ledger-id">{item.id}</span><span aria-hidden="true"> · </span>{item.category}<span aria-hidden="true"> · </span>{item.component}{item.fixedIn && item.severity !== "None" && <><span aria-hidden="true"> · </span>fixed {item.fixedIn}</>}{item.programStatus && <><span aria-hidden="true"> · </span>{item.programStatus}</>}</span>
+              </span>
+              <span class="ledger-side">
+                <span class="ledger-date">{dateVerbs[item.kind]} {formatDate(item.date)}</span>
+                <span class={`ledger-kind ${kindClasses[item.kind]}`}>{kindLabels[item.kind]}</span>
+              </span>
+              <span class="ledger-arrow" aria-hidden="true">↗</span>
+              <span class="sr-only"> (opens in a new tab)</span>
+            </a>)}
+          </div>
+        </section>)}
       </div>
-      <p id="no-results" class="no-results" hidden>No records match those filters. Try a broader search.</p>
+      <div id="no-results" class="no-results" hidden>
+        <p>No records match those filters. Try a broader search.</p>
+        <button class="clear-filters" type="button" data-clear-filters>Clear filters</button>
+      </div>
     </section>
 
     <section id="method" class="method-section" aria-labelledby="method-title">
@@ -93,29 +188,100 @@ const totalWork = disclosures.length;
   const project = document.querySelector<HTMLSelectElement>("#project-filter");
   const category = document.querySelector<HTMLSelectElement>("#category-filter");
   const severity = document.querySelector<HTMLSelectElement>("#severity-filter");
-  const cards = [...document.querySelectorAll<HTMLElement>(".finding-card")];
+  const kind = document.querySelector<HTMLSelectElement>("#kind-filter");
+  const rows = [...document.querySelectorAll<HTMLElement>(".ledger-row")];
+  const groups = [...document.querySelectorAll<HTMLElement>(".ledger-group")];
   const resultCount = document.querySelector<HTMLElement>("#result-count");
   const noResults = document.querySelector<HTMLElement>("#no-results");
+  const clearButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-clear-filters]")];
 
-  function applyFilters() {
+  const hasActiveFilters = () =>
+    Boolean(search?.value.trim() || project?.value || category?.value || severity?.value || kind?.value);
+
+  function syncUrl() {
+    const url = new URL(window.location.href);
+    const values: Record<string, string> = {
+      q: search?.value.trim() ?? "",
+      project: project?.value ?? "",
+      category: category?.value ?? "",
+      severity: severity?.value ?? "",
+      kind: kind?.value ?? "",
+    };
+
+    for (const [key, value] of Object.entries(values)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+
+    history.replaceState(null, "", url);
+  }
+
+  function applyFilters(options: { sync?: boolean } = {}) {
     const query = search?.value.trim().toLowerCase() ?? "";
     let visibleCount = 0;
 
-    for (const card of cards) {
-      const matches = (!query || card.dataset.search?.includes(query))
-        && (!project?.value || card.dataset.project === project.value)
-        && (!category?.value || card.dataset.category === category.value)
-        && (!severity?.value || card.dataset.severity === severity.value);
-      card.hidden = !matches;
+    for (const row of rows) {
+      const matches = (!query || row.dataset.search?.includes(query))
+        && (!project?.value || row.dataset.project === project.value)
+        && (!category?.value || row.dataset.category === category.value)
+        && (!severity?.value || row.dataset.severity === severity.value)
+        && (!kind?.value || row.dataset.kind === kind.value);
+      row.hidden = !matches;
       if (matches) visibleCount += 1;
     }
 
-    if (resultCount) resultCount.textContent = `Showing ${visibleCount} of ${cards.length} public records`;
+    for (const group of groups) {
+      const groupRows = [...group.querySelectorAll<HTMLElement>(".ledger-row")];
+      const visibleGroupRows = groupRows.filter((row) => !row.hidden);
+      const groupCount = group.querySelector<HTMLElement>(".ledger-group-count");
+      const groupSummary = group.querySelector<HTMLElement>(".ledger-group-summary");
+
+      group.hidden = visibleGroupRows.length === 0;
+      if (groupCount) groupCount.textContent = String(visibleGroupRows.length);
+      if (groupSummary) groupSummary.hidden = hasActiveFilters();
+    }
+
+    if (resultCount) resultCount.textContent = `Showing ${visibleCount} of ${rows.length} records`;
     if (noResults) noResults.hidden = visibleCount > 0;
+    clearButtons.forEach((button) => { button.hidden = !hasActiveFilters(); });
+
+    if (options.sync !== false) syncUrl();
   }
 
-  search?.addEventListener("input", applyFilters);
-  project?.addEventListener("change", applyFilters);
-  category?.addEventListener("change", applyFilters);
-  severity?.addEventListener("change", applyFilters);
+  function clearFilters() {
+    if (search) search.value = "";
+    for (const select of [project, category, severity, kind]) {
+      if (select) select.value = "";
+    }
+    applyFilters();
+    search?.focus();
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const setField = (field: HTMLInputElement | HTMLSelectElement | null, key: string) => {
+    const value = params.get(key);
+    if (field && value) field.value = value;
+  };
+
+  setField(search, "q");
+  setField(project, "project");
+  setField(category, "category");
+  setField(severity, "severity");
+  setField(kind, "kind");
+  applyFilters();
+
+  search?.addEventListener("input", () => applyFilters());
+  project?.addEventListener("change", () => applyFilters());
+  category?.addEventListener("change", () => applyFilters());
+  severity?.addEventListener("change", () => applyFilters());
+  kind?.addEventListener("change", () => applyFilters());
+  clearButtons.forEach((button) => button.addEventListener("click", clearFilters));
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("input, select, textarea, [contenteditable]")) return;
+    event.preventDefault();
+    search?.focus();
+  });
 </script>
