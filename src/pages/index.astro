@@ -86,7 +86,7 @@ const groups = projects.map((project) => {
         <img class="hero-image" src={`${base}images/milky-way.webp`} alt="The Milky Way above a quiet mountain ridge" width="800" height="551" fetchpriority="high" decoding="async" />
         <div class="hero-shade"></div>
         <div class="hero-copy">
-          <p class="eyebrow">INDEPENDENT SECURITY RESEARCH / PUBLIC RECORD</p>
+          <p class="eyebrow">PROTOCOL &amp; SYSTEMS SECURITY</p>
           <h1>Find the assumption.<br /><span>Trace the evidence.</span></h1>
           <p class="hero-description">Security findings across L1 clients, VM hosts, peer networking, and multimedia code. Every entry links to the published advisory, bounty record, or upstream fix.</p>
           <a class="hero-audit-cta" href="https://x.com/An0n99X" target="_blank" rel="noreferrer" aria-label="Contact Anubhav Dash on X about security research or a review">
@@ -104,6 +104,7 @@ const groups = projects.map((project) => {
           <h2 id="findings-title">A map of broken assumptions.</h2>
           <p>Search by project, component, or mechanism. Every row opens the published advisory, bounty record, or upstream fix.</p>
         </div>
+        <a class="intro-method-link" href="#method">How I investigate <span aria-hidden="true">↓</span></a>
       </div>
 
       <div class="filter-panel" role="search" aria-label="Filter security findings">
@@ -115,10 +116,7 @@ const groups = projects.map((project) => {
       </div>
       <div class="result-line">
         <p id="result-count" aria-live="polite">Showing {totalWork} of {totalWork} records</p>
-        <div class="result-actions">
-          <button id="clear-filters" class="clear-filters" type="button" data-clear-filters hidden>Clear filters</button>
-          <a href="#method">How I investigate <span aria-hidden="true">↓</span></a>
-        </div>
+        <button id="clear-filters" class="clear-filters" type="button" data-clear-filters hidden>Clear filters</button>
       </div>
 
       <div id="finding-ledger" class="finding-ledger">
