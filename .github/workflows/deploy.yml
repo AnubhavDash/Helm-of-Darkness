@@ -12,7 +12,9 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  # Let an in-flight Pages deployment finish; cancelling it mid-deploy can
+  # strand the artifact and cause the next run's deploy step to fail.
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -39,10 +41,7 @@ jobs:
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          name: github-pages-${{ github.run_attempt }}
           path: dist
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_attempt }}
