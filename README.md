@@ -2,7 +2,7 @@
 
 Helm of Darkness is Anubhav Dash's security research portfolio. It presents published advisories and upstream fixes in a searchable, filterable index with links to their source records.
 
-**Website:** <https://anubhavdash.github.io/Helm-of-Darkness/>
+**Website:** <https://helmofdarkness.dev/>
 
 The site is a static Astro project styled with Tailwind CSS. Its public index covers 19 Klever Go GHSAs, three accepted FFmpeg bounty reports, and four additional accepted Klever Go fixes without separate advisories.
 
